@@ -291,3 +291,19 @@ def test_resumen_completa_ficha_sin_perder_datos(tmp_path):
         r = api.get("/buscar", params={"q": "termo acero 1 litro negro", "web": "si"}).json()
         x = r["resultados"][0]
         assert (x["precio"], x["moneda"], x["verificado"], x["foto"]) == (9000, "ARS", False, "https://vacio.com.ar/t.jpg")
+
+
+def test_importa_lista_de_canal_de_whatsapp(tmp_path, monkeypatch):
+    from scripts import importar_csv
+    monkeypatch.setenv("DB_PATH", str(tmp_path / "t.db"))
+    for _ in range(2):  # repetir la importación no duplica
+        importar_csv.main("data/fuentes/black-salta-2026-12.csv")
+    a = Almacen(str(tmp_path / "t.db"))
+    assert a.estado()["productos"] == 113
+    c = a.comercios()[0]
+    assert c["dominio"] == "whatsapp.com/channel/0029VapUQbr2ER6i7Nwxfp1D" and c["tipo_ubicacion"] == "local" and c["productos"] == 113
+    assert a.comercios_a_revisar(5) == []  # un canal no se puede rastrear como tienda
+    # El enlace a una publicación pertenece al mismo canal
+    assert importar_csv.dom("https://www.whatsapp.com/channel/0029VapUQbr2ER6i7Nwxfp1D/123") == c["dominio"]
+    fila = next(f for f in a.buscar(["knup", "kc920"]) if f["sku"] == "KC920")
+    assert fila["precio"] == 25600 and fila["comercio"] == "Black Salta"

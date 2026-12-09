@@ -148,8 +148,9 @@ class Almacen:
         with self.lock:
             rows = self.db.execute(
                 "SELECT c.*, (SELECT COUNT(*) FROM productos p WHERE p.dominio=c.dominio) AS productos FROM comercios c "
-                + ("WHERE tipo_ubicacion=? " if tipo else "") + "ORDER BY productos DESC LIMIT ?", ((tipo, limite) if tipo else (limite,))).fetchall()
-        return [dict(r) for r in rows]
+                + ("WHERE tipo_ubicacion=? " if tipo else "") + "ORDER BY 12 DESC LIMIT ?", ((tipo, limite) if tipo else (limite,))).fetchall()
+        # La tabla tiene su propia columna "productos" sin usar: vale el conteo, que es la última columna
+        return [{**dict(r), "productos": r[len(r) - 1]} for r in rows]
 
     def marcar_revision(self, dominio: str):
         with self.lock:
@@ -158,7 +159,7 @@ class Almacen:
 
     def comercios_a_revisar(self, n: int) -> list[dict]:
         with self.lock:
-            return [dict(r) for r in self.db.execute("SELECT * FROM comercios ORDER BY ultima_revision LIMIT ?", (n,))]
+            return [dict(r) for r in self.db.execute("SELECT * FROM comercios WHERE dominio NOT LIKE '%/%' ORDER BY ultima_revision LIMIT ?", (n,))]
 
     # --- caché y consultas frecuentes ---
     def cache_get(self, clave: str, ttl_seg: float):

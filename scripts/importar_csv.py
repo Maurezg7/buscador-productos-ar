@@ -12,7 +12,11 @@ _DISP = {"instock": "En stock", "outofstock": "Sin stock", "preorder": "Preventa
 
 
 def dom(u: str) -> str:
-    return urlparse(u).netloc.lower().removeprefix("www.")
+    p = urlparse(u)
+    d = p.netloc.lower().removeprefix("www.")
+    # Un canal de WhatsApp no tiene dominio propio: se identifica con su ruta para no mezclar comercios
+    partes = p.path.split("/")
+    return f"{d}/channel/{partes[2]}" if d == "whatsapp.com" and len(partes) > 2 and partes[1] == "channel" and partes[2] else d
 
 
 def main(path: str, provincia: str = "Salta"):
@@ -28,7 +32,8 @@ def main(path: str, provincia: str = "Salta"):
                 vistos.add(d)
                 ev = r.get("evidencia_salta", "")
                 # "Menciona Salta en el sitio" no prueba que el comercio esté en la provincia
-                local = ev.startswith("Ficha Google Maps") or ev.startswith("Teléfono")
+                # La columna opcional tipo_ubicacion sirve para listas cargadas a mano de un comercio conocido
+                local = ev.startswith("Ficha Google Maps") or ev.startswith("Teléfono") or r.get("tipo_ubicacion") == "local"
                 a.guardar_comercio(dict(dominio=d, nombre=r.get("comercio", ""), tipo_ubicacion="local" if local else "desconocida", provincia=provincia if local else "",
                                         localidad=r.get("localidad", ""), evidencia=ev, plataforma=r.get("plataforma", ""), fuente="catálogo CSV"), commit=False)
             desc = r.get("descripcion_caracteristicas") or r.get("descripcion_web_referencia") or ""
