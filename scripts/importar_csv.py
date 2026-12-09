@@ -15,7 +15,8 @@ def dom(u: str) -> str:
     p = urlparse(u)
     d = p.netloc.lower().removeprefix("www.")
     # Un canal de WhatsApp no tiene dominio propio: se identifica con su ruta para no mezclar comercios
-    return d + p.path.rstrip("/") if d == "whatsapp.com" and p.path.startswith("/channel/") else d
+    partes = p.path.split("/")
+    return f"{d}/channel/{partes[2]}" if d == "whatsapp.com" and len(partes) > 2 and partes[1] == "channel" and partes[2] else d
 
 
 def main(path: str, provincia: str = "Salta"):
