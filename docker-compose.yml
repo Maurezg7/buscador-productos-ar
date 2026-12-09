@@ -9,6 +9,8 @@ services:
       SEARCH_PROVIDER: searxng
       SEARXNG_URL: http://searxng:8080
       DB_PATH: /srv/data/buscador.db
+      # El puerto queda abierto a la red: sin clave cualquiera podría modificar el catálogo
+      API_KEY: ${API_KEY:?definir API_KEY en .env}
     volumes: ["./data:/srv/data"]
     depends_on: [searxng]
   searxng:

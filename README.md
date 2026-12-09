@@ -41,7 +41,11 @@ git clone https://github.com/Maurezg7/buscador-productos-ar.git
 cd buscador-productos-ar
 cp .env.example .env
 sed -i "s/^SEARXNG_SECRET=.*/SEARXNG_SECRET=$(openssl rand -hex 32)/" .env
+sed -i "s/^API_KEY=.*/API_KEY=$(openssl rand -hex 16)/" .env
+grep ^API_KEY .env        # anotar la clave: hay que enviarla en cada solicitud
 ```
+
+La API queda accesible desde la red, por eso Docker Compose no arranca sin `API_KEY`. Cada solicitud debe llevar el encabezado `X-API-Key`.
 
 ### 3. Levantar
 
@@ -62,8 +66,9 @@ docker compose exec api python -m scripts.importar_csv data/YoBot-productos-Salt
 ### 5. Comprobar
 
 ```bash
-curl http://localhost:8000/salud
-curl "http://localhost:8000/buscar?q=heladera%20no%20frost"
+CLAVE=$(grep ^API_KEY .env | cut -d= -f2)
+curl -H "X-API-Key: $CLAVE" http://localhost:8000/salud
+curl -H "X-API-Key: $CLAVE" "http://localhost:8000/buscar?q=heladera%20no%20frost"
 ```
 
 ### Uso diario
@@ -78,7 +83,7 @@ curl "http://localhost:8000/buscar?q=heladera%20no%20frost"
 ### Acceso desde otras máquinas
 
 - **Red local:** `http://IP-DE-LA-PC:8000` (la IP se ve con `ip a`).
-- **Internet, sin costo:** con un túnel como Cloudflare Tunnel, que no requiere abrir puertos del router. En ese caso definir `API_KEY` en `.env`; cada solicitud debe enviar el encabezado `X-API-Key`.
+- **Internet, sin costo:** con un túnel como Cloudflare Tunnel, que no requiere abrir puertos del router.
 
 ### Varias máquinas
 
