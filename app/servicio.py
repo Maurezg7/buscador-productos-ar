@@ -93,8 +93,11 @@ class Buscador:
                      comercio=com.get("nombre") or dom, fuente="web (resumen del buscador)", calidad=CAL_WEB_NO_VERIFICADO, verificado=0)
             # Si ya hay un dato mejor y vigente de esa publicación, el resumen no lo reemplaza
             if p["precio"] and comparar.relevancia(c, p) >= REL_MIN and self.almacen.guardar_producto(p, commit=False) != "conservado":
-                # Si completó una ficha existente, se devuelve esa ficha con su foto y sus atributos
-                items.append(self._item(self.almacen.producto(p["url"], p["nombre"]) or p, com, c))
+                # Si completó una ficha existente, se devuelve esa ficha con su foto y sus atributos, más el texto del resumen
+                ficha = self.almacen.producto(p["url"], p["nombre"])
+                if ficha and ficha["descripcion"] != p["descripcion"]:
+                    ficha["descripcion"] = f"{p['descripcion']} {ficha['descripcion'] or ''}".strip()
+                items.append(self._item(ficha or p, com, c))
         return items
 
     async def _web(self, c: Consulta, ronda: int, vistos: set[str], avisos: list[str], stats: Counter) -> list[dict]:

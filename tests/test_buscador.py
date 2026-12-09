@@ -207,7 +207,7 @@ def test_resumen_del_buscador_no_reemplaza_precio_verificado(tmp_path):
         nombre = "falso"
 
         async def buscar(self, client, consulta, n=10):
-            return [Resultado("Termo acero 1 litro", "https://vacio.com.ar/p/1", "Termo acero 1 litro a $ 9.000")]
+            return [Resultado("Termo acero 1 litro", "https://vacio.com.ar/p/1", "Termo acero 1 litro a $ 9.000, color negro")]
 
     cfg = Settings()
     cfg.db_path, cfg.api_key, cfg.rate_limit_per_min = str(tmp_path / "api.db"), "", 1000
@@ -281,13 +281,13 @@ def test_resumen_completa_ficha_sin_perder_datos(tmp_path):
         nombre = "falso"
 
         async def buscar(self, client, consulta, n=10):
-            return [Resultado("Termo acero 1 litro", "https://vacio.com.ar/p/1", "Termo acero 1 litro a $ 9.000")]
+            return [Resultado("Termo acero 1 litro", "https://vacio.com.ar/p/1", "Termo acero 1 litro a $ 9.000, color negro")]
 
     cfg = Settings()
     cfg.db_path, cfg.api_key, cfg.rate_limit_per_min = str(tmp_path / "api.db"), "", 1000
     handler = lambda req: httpx.Response(404) if req.url.path == "/robots.txt" else httpx.Response(200, text="<html><body>Tienda</body></html>", headers={"content-type": "text/html"})
     with TestClient(crear_app(cfg, Resumen(), httpx.MockTransport(handler))) as api:
         api.app.state.buscador.almacen.guardar_producto(dict(url="https://vacio.com.ar/p/1", nombre="Termo acero 1 litro", moneda="USD", foto="https://vacio.com.ar/t.jpg", dominio="vacio.com.ar", fuente="catálogo CSV", calidad=CAL_CATALOGO))
-        r = api.get("/buscar", params={"q": "termo acero 1 litro", "web": "si"}).json()
-        x = (r["resultados"] + r["alternativas"])[0]
+        r = api.get("/buscar", params={"q": "termo acero 1 litro negro", "web": "si"}).json()
+        x = r["resultados"][0]
         assert (x["precio"], x["moneda"], x["verificado"], x["foto"]) == (9000, "ARS", False, "https://vacio.com.ar/t.jpg")
