@@ -45,8 +45,8 @@ class Consulta:
 
 
 def legible(s: str) -> str:
-    """Deshace la marca interna de decimales: "2d5" vuelve a ser "2,5"."""
-    return re.sub(r"(?<![a-z0-9])(\d+)d(\d{1,2})(?!\d)", r"\1,\2", s)
+    """Deshace la marca interna de decimales: "2coma5" vuelve a ser "2,5"."""
+    return re.sub(r"(?<![a-z0-9])(\d+)coma(\d{1,2})(?!\d)", r"\1,\2", s)
 
 
 def _requisitos(toks: list[str]) -> tuple[list[str], list[str]]:
@@ -61,12 +61,12 @@ def _requisitos(toks: list[str]) -> tuple[list[str], list[str]]:
             txt.append(f"{t} {nxt}")
             i += 2
         elif t.isdigit() and nxt in UNIDADES:  # 16 gb, 500 ml
-            regs.append(rf"(?<![0-9])(?<![0-9]d){t} ?{nxt}(?![a-z])")  # "2d5" es el decimal 2,5
+            regs.append(rf"(?<![0-9])(?<![0-9]coma){t} ?{nxt}(?![a-z0-9])")  # "2coma5" es el decimal 2,5; "m2" no es "m"
             txt.append(f"{t} {nxt}")
             i += 2
-        elif m := re.fullmatch(r"(\d+)d(\d{1,2})([a-z]*)", t):  # 2,5 litros, 2,5mm (ver norm_medidas)
+        elif m := re.fullmatch(r"(\d+)coma(\d{1,2})([a-z]*)", t):  # 2,5 litros, 2,5mm (ver norm_medidas)
             unidad = m.group(3) or (nxt if nxt in UNIDADES else "")
-            regs.append(rf"(?<![a-z0-9]){m.group(1)}d{m.group(2)} ?{unidad}(?![a-z])" if unidad else rf"(?<![a-z0-9]){m.group(1)}d{m.group(2)}(?![0-9])")
+            regs.append(rf"(?<![a-z0-9]){m.group(1)}coma{m.group(2)} ?{unidad}(?![a-z0-9])" if unidad else rf"(?<![a-z0-9]){m.group(1)}coma{m.group(2)}(?![0-9])")
             txt.append(f"{m.group(1)},{m.group(2)} {unidad}".strip())
             i += 1 if m.group(3) or not unidad else 2
         elif re.search(r"\d", t) and re.search(r"[a-z]", t):  # 16gb, a54, 4k

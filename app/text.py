@@ -10,8 +10,8 @@ def norm(s: str) -> str:
 
 
 def norm_medidas(s: str) -> str:
-    """Como norm, pero conserva los decimales unidos ("2,5 litros" -> "2d5 litros") para no confundirlos con "5 litros"."""
-    return norm(re.sub(r"(\d)[.,](\d{1,2})(?!\d)", r"\1d\2", s or ""))
+    """Como norm, pero conserva los decimales unidos ("2,5 litros" -> "2coma5 litros") para no confundirlos con "5 litros"."""
+    return norm(re.sub(r"(\d)[.,](\d{1,2})(?!\d)", r"\1coma\2", s or ""))
 
 
 def tokens(s: str) -> list[str]:
