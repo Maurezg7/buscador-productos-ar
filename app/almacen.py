@@ -71,10 +71,13 @@ class Almacen:
                 estado = "nuevo"
             else:
                 dias = (datetime.now(timezone.utc) - datetime.fromisoformat(v["consultado"])).days
-                if (v["calidad"] or 0) > (p["calidad"] or 0) and dias < VIGENCIA_DIAS:
+                peor = (v["calidad"] or 0) > (p["calidad"] or 0) and dias < VIGENCIA_DIAS
+                if peor and (v["precio"] not in ("", None) or p["precio"] in ("", None)):
                     return "conservado"
                 # Los campos vacíos de la fuente nueva no borran lo que ya se sabía
                 sets = [c for c in CAMPOS if c != "url" and p[c] not in ("", None)]
+                if peor:  # solo aporta el precio que faltaba; el resto de la ficha mejor se mantiene
+                    sets = [c for c in sets if c in ("precio", "moneda", "verificado", "fuente")]
                 if p["precio"] in ("", None):
                     # Sin precio nuevo, el anterior conserva su moneda, su fuente y su fecha de consulta
                     sets, t = [c for c in sets if c not in ("moneda", "verificado", "calidad", "fuente")], v["consultado"]

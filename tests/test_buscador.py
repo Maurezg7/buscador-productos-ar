@@ -236,3 +236,13 @@ def test_decimales_no_se_confunden_con_enteros():
     assert cumple(c, comparar.texto_producto({"nombre": "Bidón 2.5litros"})) == (0, 1)
     c = interpretar("bidon 2,5 litros")
     assert comparar.relevancia(c, {"nombre": "Bidón 2,5 litros"}) == 1 and comparar.relevancia(c, {"nombre": "Bidón 5 litros"}) < 1
+
+
+def test_fuente_menor_completa_precio_faltante(tmp_path):
+    a = Almacen(str(tmp_path / "t.db"))
+    base = dict(url="https://t.com/p/1", nombre="Mate Imperial", dominio="t.com")
+    a.guardar_producto({**base, "descripcion": "Calabaza forrada en cuero", "fuente": "catálogo CSV", "calidad": CAL_CATALOGO})
+    assert a.guardar_producto({**base, "descripcion": "resumen", "precio": 30000, "moneda": "ARS", "fuente": "web (resumen del buscador)", "calidad": CAL_WEB_NO_VERIFICADO, "verificado": 0}) == "actualizado"
+    f = a.buscar(["mate"])[0]
+    assert (f["precio"], f["verificado"], f["descripcion"], f["calidad"]) == (30000, 0, "Calabaza forrada en cuero", CAL_CATALOGO)
+    assert a.guardar_producto({**base, "precio": 10, "fuente": "web (resumen del buscador)", "calidad": CAL_WEB_NO_VERIFICADO, "verificado": 0}) == "conservado"
