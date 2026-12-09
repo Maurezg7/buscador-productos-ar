@@ -9,6 +9,11 @@ def norm(s: str) -> str:
     return " ".join(re.sub(r"[^a-z0-9]+", " ", s).split())
 
 
+def norm_medidas(s: str) -> str:
+    """Como norm, pero conserva los decimales unidos ("2,5 litros" -> "2d5 litros") para no confundirlos con "5 litros"."""
+    return norm(re.sub(r"(\d)[.,](\d{1,2})(?!\d)", r"\1d\2", s or ""))
+
+
 def tokens(s: str) -> list[str]:
     return norm(s).split()
 

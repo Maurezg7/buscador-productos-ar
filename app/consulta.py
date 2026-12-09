@@ -4,7 +4,7 @@ import unicodedata
 from dataclasses import dataclass, field
 
 from . import geo
-from .text import norm, parse_amount
+from .text import norm, parse_amount, norm_medidas
 
 _NUM = r"\$?\s*(\d[\d.,]*)\s*(mil(?:lon(?:es)?)?|k|lucas?|palos?|m)?\b"
 _MAX = re.compile(r"\b(?:hasta|menos de|maximo|max|no mas de|por debajo de|tope de?)\s*" + _NUM)
@@ -56,7 +56,7 @@ def _requisitos(toks: list[str]) -> tuple[list[str], list[str]]:
             txt.append(f"{t} {nxt}")
             i += 2
         elif t.isdigit() and nxt in UNIDADES:  # 16 gb, 500 ml
-            regs.append(rf"(?<![0-9]){t} ?{nxt}(?![a-z])")
+            regs.append(rf"(?<![0-9])(?<![0-9]d){t} ?{nxt}(?![a-z])")  # "2d5" es el decimal 2,5
             txt.append(f"{t} {nxt}")
             i += 2
         elif re.search(r"\d", t) and re.search(r"[a-z]", t):  # 16gb, a54, 4k
@@ -84,7 +84,7 @@ def interpretar(texto: str, provincia_defecto: str = "Salta", ubicacion: str = "
     if m := _MIN.search(crudo_n):
         c.precio_min = parse_amount(m.group(1), m.group(2))
         crudo_n = crudo_n.replace(m.group(0), " ")
-    toks = norm(crudo_n).split()
+    toks = norm_medidas(crudo_n).split()
     if ubicacion:
         c.lugar, c.lugar_explicito = geo.lugar_de(ubicacion, provincia_defecto), True
     if hallado := geo.buscar_lugar(toks):

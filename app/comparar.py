@@ -4,13 +4,13 @@ from datetime import datetime, timezone
 
 from . import geo
 from .consulta import Consulta, cumple
-from .text import norm
+from .text import norm, norm_medidas
 
 _RUIDO = set("de del la el los las con para y en x por a un una".split())
 
 
 def texto_producto(p: dict) -> str:
-    return norm(" ".join(str(p.get(k) or "") for k in ("nombre", "marca", "categoria", "atributos", "descripcion")))
+    return norm_medidas(" ".join(str(p.get(k) or "") for k in ("nombre", "marca", "categoria", "atributos", "descripcion")))
 
 
 def relevancia(c: Consulta, p: dict) -> float:
@@ -18,7 +18,7 @@ def relevancia(c: Consulta, p: dict) -> float:
     if not c.terminos:
         return 0.0
     partes = lambda s: set(s.split()) | set(re.findall(r"\d+|[a-z]+", s))  # "16gb" también cuenta como "16" y "gb"
-    nombre = partes(norm(f"{p.get('nombre', '')} {p.get('marca', '')}"))
+    nombre = partes(norm_medidas(f"{p.get('nombre', '')} {p.get('marca', '')}"))
     resto = partes(texto_producto(p))
     en = lambda t, s: t in s or (len(t) > 3 and any(x.startswith(t[:-1]) and abs(len(x) - len(t)) <= 2 for x in s))  # singular/plural
     return sum(1.0 if en(t, nombre) else 0.5 if en(t, resto) else 0.0 for t in c.terminos) / len(c.terminos)

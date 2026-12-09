@@ -227,3 +227,12 @@ def test_pedir_actualidad_no_usa_cache(tmp_path):
         assert not api.get("/buscar", params={"q": "notebook"}).json()["busqueda_web"]["usada"]
         r = api.get("/buscar", params={"q": "notebook hoy"}).json()
         assert r["busqueda_web"]["usada"] and not r["desde_cache"]
+
+
+def test_decimales_no_se_confunden_con_enteros():
+    c = interpretar("bidon 5 litros")
+    assert cumple(c, comparar.texto_producto({"nombre": "Bidón 5 litros"})) == (1, 1)
+    assert cumple(c, comparar.texto_producto({"nombre": "Bidón 2,5 litros"})) == (0, 1)
+    assert cumple(c, comparar.texto_producto({"nombre": "Bidón 2.5litros"})) == (0, 1)
+    c = interpretar("bidon 2,5 litros")
+    assert comparar.relevancia(c, {"nombre": "Bidón 2,5 litros"}) == 1 and comparar.relevancia(c, {"nombre": "Bidón 5 litros"}) < 1
