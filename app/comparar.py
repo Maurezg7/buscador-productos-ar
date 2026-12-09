@@ -32,7 +32,8 @@ def identidad(p: dict) -> tuple[frozenset, frozenset]:
 
 def equivalentes(a: dict, b: dict) -> bool:
     (na, pa), (nb, pb) = identidad(a), identidad(b)
-    if a.get("sku") and a.get("sku") == b.get("sku") and norm(a.get("marca", "")) == norm(b.get("marca", "")) and len(str(a["sku"])) >= 6:
+    mismo_sku = a.get("sku") and a.get("sku") == b.get("sku") and len(str(a["sku"])) >= 6
+    if mismo_sku and a.get("marca") and norm(a["marca"]) == norm(b.get("marca", "")) and (na <= nb or nb <= na):
         return True
     if na != nb or not pa or not pb:
         return False

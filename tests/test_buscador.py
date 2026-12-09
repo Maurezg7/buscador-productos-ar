@@ -185,3 +185,10 @@ def test_pedir_actualidad_no_es_un_termino():
 
 def test_relevancia_con_numero_y_unidad_pegados():
     assert comparar.relevancia(interpretar("memoria 16 gb"), {"nombre": "Memoria 16GB"}) == 1
+
+
+def test_mismo_sku_no_agrupa_variantes_distintas():
+    a = {"nombre": "Notebook Acme RTX 4050", "marca": "Acme", "sku": "ACME-000123"}
+    assert not comparar.equivalentes(a, {"nombre": "Notebook Acme RTX 4060", "marca": "Acme", "sku": "ACME-000123"})
+    assert comparar.equivalentes(a, {"nombre": "Acme portátil gamer RTX 4050 16GB", "marca": "Acme", "sku": "ACME-000123"})
+    assert not comparar.equivalentes({"nombre": "Mate", "sku": "000123"}, {"nombre": "Termo", "sku": "000123"})
