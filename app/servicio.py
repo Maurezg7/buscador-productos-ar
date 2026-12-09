@@ -125,7 +125,8 @@ class Buscador:
         clave = f"{c.clave()}|{web}|{limite}"
         if not c.terminos:
             return {"consulta": texto, "resultados": [], "alternativas": [], "avisos": ["No se reconoció ningún producto en la consulta."]}
-        if usar_cache and (hit := self.almacen.cache_get(clave, self.cfg.cache_ttl_min * 60)):
+        pide_actualidad = bool(_AHORA.search(norm(texto)))
+        if usar_cache and not (pide_actualidad and web == "auto") and (hit := self.almacen.cache_get(clave, self.cfg.cache_ttl_min * 60)):
             self.almacen.registrar_consulta(c.clave(), texto, ubicacion, False)
             return {**hit, "desde_cache": True}
 
@@ -138,7 +139,7 @@ class Buscador:
         buenos = self._filtrar(c, list(items.values()))[0]
 
         hay_web = self.proveedor.nombre != "ninguno"
-        usar_web = web == "si" or (web == "auto" and (len(buenos) < self.cfg.min_catalog_hits or _AHORA.search(norm(texto))))
+        usar_web = web == "si" or (web == "auto" and (len(buenos) < self.cfg.min_catalog_hits or pide_actualidad))
         if usar_web and not hay_web:
             avisos.append("La búsqueda web no está configurada; se muestran solo datos del catálogo.")
         elif usar_web:

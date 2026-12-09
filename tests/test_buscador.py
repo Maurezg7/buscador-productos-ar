@@ -216,3 +216,14 @@ def test_resumen_del_buscador_no_reemplaza_precio_verificado(tmp_path):
         api.app.state.buscador.almacen.guardar_producto(dict(url="https://vacio.com.ar/p/1", nombre="Termo acero 1 litro", precio=45000, moneda="ARS", dominio="vacio.com.ar", fuente="web", calidad=CAL_WEB, verificado=1))
         r = api.get("/buscar", params={"q": "termo acero 1 litro", "web": "si"}).json()
         assert [(x["precio"], x["verificado"]) for x in r["resultados"]] == [(45000, True)]
+
+
+def test_pedir_actualidad_no_usa_cache(tmp_path):
+    prov = Falso()
+    with _cliente(tmp_path, prov) as api:
+        a = api.app.state.buscador.almacen
+        for n in range(6):
+            a.guardar_producto(dict(url=f"https://compusalta.com.ar/n/{n}", nombre=f"Notebook oficina modelo {n}", precio=900000 + n, moneda="ARS", dominio="compusalta.com.ar", fuente="catálogo CSV", calidad=CAL_CATALOGO, verificado=1))
+        assert not api.get("/buscar", params={"q": "notebook"}).json()["busqueda_web"]["usada"]
+        r = api.get("/buscar", params={"q": "notebook hoy"}).json()
+        assert r["busqueda_web"]["usada"] and not r["desde_cache"]
