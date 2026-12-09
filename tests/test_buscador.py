@@ -181,3 +181,7 @@ def test_ficha_sin_precio_no_altera_el_precio_anterior(tmp_path):
 def test_pedir_actualidad_no_es_un_termino():
     assert interpretar("heladera hoy").terminos == ["heladera"]
     assert interpretar("precio actual de heladera ahora").terminos == ["heladera"]
+
+
+def test_relevancia_con_numero_y_unidad_pegados():
+    assert comparar.relevancia(interpretar("memoria 16 gb"), {"nombre": "Memoria 16GB"}) == 1
