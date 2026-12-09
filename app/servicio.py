@@ -133,7 +133,7 @@ class Buscador:
         avisos: list[str] = []
         stats: Counter = Counter()
         items = {}
-        for row in self.almacen.buscar(c.terminos):
+        for row in self.almacen.buscar([x for t in c.terminos for x in legible(t).split(",")]):  # el índice guarda "2,5" como "2" y "5"
             it = self._item(row, row if row.get("tipo_ubicacion") else None, c)
             items[(it["url"], norm(it["nombre"]))] = it
         buenos = self._filtrar(c, list(items.values()))[0]

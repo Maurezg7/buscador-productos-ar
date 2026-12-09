@@ -237,6 +237,18 @@ def test_decimales_no_se_confunden_con_enteros():
     c = interpretar("bidon 2,5 litros")
     assert comparar.relevancia(c, {"nombre": "Bidón 2,5 litros"}) == 1 and comparar.relevancia(c, {"nombre": "Bidón 5 litros"}) < 1
     assert c.nucleo() == "bidon 2,5 litros"
+    assert c.requisitos_texto == ["2,5 litros"]
+    assert cumple(c, comparar.texto_producto({"nombre": "Bidón 2,5litros"})) == (1, 1)
+    assert cumple(c, comparar.texto_producto({"nombre": "Bidón 2,5 galones"})) == (0, 1)
+    c = interpretar("mecha 2,5mm")
+    assert c.nucleo() == "mecha 2,5mm" and cumple(c, comparar.texto_producto({"nombre": "Mecha widia 2,5 mm"})) == (1, 1)
+
+
+def test_catalogo_encuentra_medida_decimal(tmp_path):
+    with _cliente(tmp_path, Proveedor()) as api:
+        api.app.state.buscador.almacen.guardar_producto(dict(url="https://f.com.ar/p/1", nombre="Mecha 2,5mm", precio=1500, moneda="ARS", dominio="f.com.ar", fuente="catálogo CSV", calidad=CAL_CATALOGO, verificado=1))
+        r = api.get("/buscar", params={"q": "2,5mm"}).json()
+        assert [x["nombre"] for x in r["resultados"]] == ["Mecha 2,5mm"] and r["interpretacion"]["terminos"] == ["2,5mm"]
 
 
 def test_fuente_menor_completa_precio_faltante(tmp_path):
