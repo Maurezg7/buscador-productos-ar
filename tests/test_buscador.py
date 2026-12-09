@@ -165,3 +165,14 @@ def test_direcciones_privadas_no_son_publicas(monkeypatch):
     assert asyncio.run(extraer.es_publico("127.0.0.1")) is False
     assert asyncio.run(extraer.es_publico("192.168.1.10")) is False
     assert asyncio.run(extraer.es_publico("169.254.169.254")) is False
+
+
+def test_ficha_sin_precio_no_altera_el_precio_anterior(tmp_path):
+    a = Almacen(str(tmp_path / "t.db"))
+    base = dict(url="https://t.com/p/1", nombre="Mate Imperial", dominio="t.com")
+    a.guardar_producto({**base, "precio": 30000, "moneda": "ARS", "fuente": "web", "calidad": CAL_WEB, "verificado": 1})
+    antes = a.buscar(["mate"])[0]
+    a.guardar_producto({**base, "moneda": "USD", "descripcion": "Calabaza forrada", "fuente": "otra", "calidad": CAL_WEB, "verificado": 0})
+    f = a.buscar(["mate"])[0]
+    assert (f["precio"], f["moneda"], f["verificado"], f["fuente"], f["consultado"]) == (30000, "ARS", 1, "web", antes["consultado"])
+    assert f["descripcion"] == "Calabaza forrada"

@@ -75,7 +75,11 @@ class Almacen:
                     return "conservado"
                 # Los campos vacíos de la fuente nueva no borran lo que ya se sabía
                 sets = [c for c in CAMPOS if c != "url" and p[c] not in ("", None)]
-                self.db.execute(f"UPDATE productos SET {','.join(c + '=?' for c in sets)},consultado=? WHERE id=?", [p[c] for c in sets] + [t, v["id"]])
+                if p["precio"] in ("", None):
+                    # Sin precio nuevo, el anterior conserva su moneda, su fuente y su fecha de consulta
+                    sets, t = [c for c in sets if c not in ("moneda", "verificado", "calidad", "fuente")], v["consultado"]
+                if sets:
+                    self.db.execute(f"UPDATE productos SET {','.join(c + '=?' for c in sets)},consultado=? WHERE id=?", [p[c] for c in sets] + [t, v["id"]])
                 if p["precio"] not in ("", None) and p["precio"] != v["precio"]:
                     self.db.execute("INSERT INTO precios VALUES (?,?,?,?)", (v["id"], p["precio"], t, p["fuente"]))
                 estado = "actualizado"
