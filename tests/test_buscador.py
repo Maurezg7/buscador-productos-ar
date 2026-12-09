@@ -246,3 +246,10 @@ def test_fuente_menor_completa_precio_faltante(tmp_path):
     f = a.buscar(["mate"])[0]
     assert (f["precio"], f["verificado"], f["descripcion"], f["calidad"]) == (30000, 0, "Calabaza forrada en cuero", CAL_CATALOGO)
     assert a.guardar_producto({**base, "precio": 10, "fuente": "web (resumen del buscador)", "calidad": CAL_WEB_NO_VERIFICADO, "verificado": 0}) == "conservado"
+
+
+def test_agrupa_misma_medida_con_o_sin_espacio():
+    a = {"nombre": "Notebook Acme Nitro 16GB", "marca": "Acme", "sku": "ACME-000123"}
+    assert comparar.equivalentes(a, {"nombre": "Notebook Acme Nitro 16 GB", "marca": "Acme", "sku": "ACME-000123"})
+    assert comparar.equivalentes({"nombre": "Yerba Suave 500 g"}, {"nombre": "Yerba suave 500g"})
+    assert not comparar.equivalentes({"nombre": "Yerba Suave 500 g"}, {"nombre": "Yerba suave 1 kg"})

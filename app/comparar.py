@@ -3,7 +3,7 @@ import re
 from datetime import datetime, timezone
 
 from . import geo
-from .consulta import Consulta, cumple
+from .consulta import UNIDADES, Consulta, cumple
 from .text import norm, norm_medidas
 
 _RUIDO = set("de del la el los las con para y en x por a un una".split())
@@ -26,7 +26,8 @@ def relevancia(c: Consulta, p: dict) -> float:
 
 def identidad(p: dict) -> tuple[frozenset, frozenset]:
     """Tokens con números (modelo, capacidad, talle) y palabras del nombre: dos variantes distintas nunca comparten los primeros."""
-    toks = [t for t in norm(f"{p.get('marca', '')} {p.get('nombre', '')}").split() if t not in _RUIDO]
+    txt = re.sub(r"\b(\d+) ([a-z]+)\b", lambda m: m.group(1) + m.group(2) if m.group(2) in UNIDADES else m.group(0), norm_medidas(f"{p.get('marca', '')} {p.get('nombre', '')}"))
+    toks = [t for t in txt.split() if t not in _RUIDO]  # "16 gb" y "16gb" son la misma especificación
     return frozenset(t for t in toks if re.search(r"\d", t)), frozenset(t for t in toks if not re.search(r"\d", t))
 
 
