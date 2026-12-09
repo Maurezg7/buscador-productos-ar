@@ -34,6 +34,19 @@ sudo usermod -aG docker $USER                      # cerrar sesión y volver a e
 
 En una laptop, para que no se suspenda al cerrar la tapa, editar `/etc/systemd/logind.conf`, dejar `HandleLidSwitch=ignore` y ejecutar `sudo systemctl restart systemd-logind`.
 
+#### Alternativa: Alpine Linux
+
+Más liviana que Debian y con menos paquetes y servicios instalados. No usa `apt` ni `systemd`, así que este paso cambia; los siguientes son iguales.
+Como root, con el repositorio `community` habilitado en `/etc/apk/repositories`:
+
+```sh
+apk add docker docker-cli-compose git curl openssl
+rc-update add docker default        # Docker arranca con la máquina
+service docker start
+```
+
+Para mantenerla al día: `apk upgrade`.
+
 ### 2. Bajar y configurar
 
 ```bash
@@ -84,6 +97,13 @@ curl -H "X-API-Key: $CLAVE" "http://localhost:8000/buscar?q=heladera%20no%20fros
 
 - **Red local:** `http://IP-DE-LA-PC:8000` (la IP se ve con `ip a`).
 - **Internet, sin costo:** con un túnel como Cloudflare Tunnel, que no requiere abrir puertos del router.
+
+### Seguridad del servidor
+
+- Entrar por SSH solo con clave pública: en `/etc/ssh/sshd_config` dejar `PasswordAuthentication no` y `PermitRootLogin no`.
+- No redirigir el puerto 8000 desde el router. Docker publica ese puerto sin pasar por las reglas habituales del firewall del sistema (`ufw`, `iptables`), así que el aislamiento depende de la red.
+- Dentro de la red local la clave `X-API-Key` viaja sin cifrar (HTTP). Para usar la API desde internet, exponerla con un túnel o un proxy con HTTPS.
+- Aplicar las actualizaciones del sistema con regularidad.
 
 ### Varias máquinas
 
