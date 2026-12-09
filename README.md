@@ -16,17 +16,73 @@ Funciona sin servicios pagos: catálogo propio en SQLite, metabuscador [SearXNG]
 
 Nada se inventa: lo que la página no publica queda vacío, y un precio leído solo del resumen del buscador se marca `verificado: false`.
 
-## Instalación en una laptop o servidor (Docker)
+## Instalación en una PC o laptop como servidor
+
+Sistema recomendado: **Debian estable** sin entorno gráfico, o **Ubuntu Server LTS**. Se recomienda Linux y no BSD porque todo se levanta con Docker, que corre nativo en Linux.
+Requisitos mínimos: 2 núcleos, 2 GB de RAM y 10 GB de disco. Alcanza una laptop con Intel Celeron y 4 GB.
+
+Consumo medido con el catálogo de 100.000 productos cargado: la API usa unos 65 MB de memoria y SearXNG unos 100 MB; la base ocupa 150 MB en disco y las imágenes de Docker unos 650 MB.
+En máquinas con poca memoria conviene instalar el sistema sin entorno gráfico y administrarlo por SSH.
+
+### 1. Preparar el sistema
 
 ```bash
-cp .env.example .env          # completar SEARXNG_SECRET con un texto largo al azar
-docker compose up -d --build
-docker compose exec api python -m scripts.importar_csv data/YoBot-productos-Salta.csv   # carga inicial
+sudo apt update && sudo apt install -y git curl
+curl -fsSL https://get.docker.com | sudo sh        # instala Docker y Docker Compose
+sudo usermod -aG docker $USER                      # cerrar sesión y volver a entrar
 ```
 
-El CSV se copia antes a `data/`. La API queda en `http://localhost:8000` y la documentación interactiva en `http://localhost:8000/docs`.
+En una laptop, para que no se suspenda al cerrar la tapa, editar `/etc/systemd/logind.conf`, dejar `HandleLidSwitch=ignore` y ejecutar `sudo systemctl restart systemd-logind`.
 
-Para publicarla en internet sin costo desde una laptop se puede usar un túnel (por ejemplo Cloudflare Tunnel). En ese caso conviene definir `API_KEY`.
+### 2. Bajar y configurar
+
+```bash
+git clone https://github.com/Maurezg7/buscador-productos-ar.git
+cd buscador-productos-ar
+cp .env.example .env
+sed -i "s/^SEARXNG_SECRET=.*/SEARXNG_SECRET=$(openssl rand -hex 32)/" .env
+```
+
+### 3. Levantar
+
+```bash
+docker compose up -d --build
+```
+
+La API queda en `http://localhost:8000` y la documentación interactiva en `http://localhost:8000/docs`. Los contenedores arrancan solos cuando se reinicia la máquina.
+
+### 4. Cargar el catálogo inicial
+
+Copiar `YoBot-productos-Salta.csv` a la carpeta `data/` y ejecutar:
+
+```bash
+docker compose exec api python -m scripts.importar_csv data/YoBot-productos-Salta.csv
+```
+
+### 5. Comprobar
+
+```bash
+curl http://localhost:8000/salud
+curl "http://localhost:8000/buscar?q=heladera%20no%20frost"
+```
+
+### Uso diario
+
+| Tarea | Comando |
+|---|---|
+| Ver registros | `docker compose logs -f api` |
+| Actualizar a la última versión | `git pull && docker compose up -d --build` |
+| Detener | `docker compose down` |
+| Copia de seguridad | copiar el archivo `data/buscador.db` |
+
+### Acceso desde otras máquinas
+
+- **Red local:** `http://IP-DE-LA-PC:8000` (la IP se ve con `ip a`).
+- **Internet, sin costo:** con un túnel como Cloudflare Tunnel, que no requiere abrir puertos del router. En ese caso definir `API_KEY` en `.env`; cada solicitud debe enviar el encabezado `X-API-Key`.
+
+### Varias máquinas
+
+La base es un archivo SQLite, así que la API corre en una sola máquina. Una segunda PC sirve como respaldo: se copia `data/buscador.db` periódicamente y se levanta ahí si la primera falla.
 
 ## Sin Docker
 
