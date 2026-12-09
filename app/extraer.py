@@ -1,6 +1,7 @@
 """Descarga de páginas y extracción de productos publicados (JSON-LD y metadatos Open Graph)."""
 import asyncio
 import html as htmlmod
+import ipaddress
 import json
 import re
 import time
@@ -140,6 +141,15 @@ def texto_visible(h: str, limite: int = 200_000) -> str:
     return limpiar(h)[:limite]
 
 
+async def es_publico(host: str) -> bool:
+    """Solo se descargan sitios de internet: nunca direcciones privadas, locales o del propio servidor."""
+    try:
+        infos = await asyncio.get_running_loop().getaddrinfo(host, None)
+    except OSError:
+        return False
+    return bool(infos) and all(ipaddress.ip_address(i[4][0]).is_global for i in infos)
+
+
 class Descargador:
     """Cliente HTTP que respeta robots.txt, limita el ritmo por dominio y nunca lanza excepciones."""
 
@@ -166,23 +176,36 @@ class Descargador:
         return rp is None or rp.can_fetch(self.ua, url)
 
     async def get(self, url: str) -> str | None:
-        host = dominio(url)
         try:
-            if not await self._permitido(url):
-                return None
-            async with self._locks.setdefault(host, asyncio.Lock()):
-                espera = self._ultimo.get(host, 0) + self.pausa - time.monotonic()
-                if espera > 0:
-                    await asyncio.sleep(espera)
-                self._ultimo[host] = time.monotonic()
-                async with self.client.stream("GET", url, follow_redirects=True, timeout=15) as r:
-                    if r.status_code != 200 or not any(t in r.headers.get("content-type", "") for t in ("html", "json", "xml")):
-                        return None
-                    buf = b""
-                    async for ch in r.aiter_bytes():
-                        buf += ch
-                        if len(buf) >= self.max_bytes:
-                            break
-                    return buf.decode(r.encoding or "utf-8", "replace")
+            for _ in range(5):
+                texto, url = await self._get(url)
+                if not url:
+                    return texto
         except (httpx.HTTPError, ValueError, LookupError):
-            return None
+            pass
+        return None
+
+    async def _get(self, url: str) -> tuple[str | None, str]:
+        """Devuelve (contenido, "") o (None, destino) si hay una redirección; cada destino se valida de nuevo."""
+        p = urlparse(url)
+        if p.scheme not in ("http", "https") or not await es_publico(p.hostname or ""):
+            return None, ""
+        host = dominio(url)
+        if not await self._permitido(url):
+            return None, ""
+        async with self._locks.setdefault(host, asyncio.Lock()):
+            espera = self._ultimo.get(host, 0) + self.pausa - time.monotonic()
+            if espera > 0:
+                await asyncio.sleep(espera)
+            self._ultimo[host] = time.monotonic()
+            async with self.client.stream("GET", url, follow_redirects=False, timeout=15) as r:
+                if r.status_code in (301, 302, 303, 307, 308) and r.headers.get("location"):
+                    return None, urljoin(url, r.headers["location"])
+                if r.status_code != 200 or not any(t in r.headers.get("content-type", "") for t in ("html", "json", "xml")):
+                    return None, ""
+                buf = b""
+                async for ch in r.aiter_bytes():
+                    buf += ch
+                    if len(buf) >= self.max_bytes:
+                        break
+                return buf.decode(r.encoding or "utf-8", "replace"), ""

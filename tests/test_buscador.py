@@ -81,6 +81,13 @@ class Falso(Proveedor):
                 Resultado("Notebook Nitro cara", "https://caro.com.ar/p/nitro"), Resultado("Vendo notebook", "https://www.facebook.com/marketplace/item/1")]
 
 
+@pytest.fixture(autouse=True)
+def _dns_falso(monkeypatch):
+    async def publico(host):
+        return host not in ("localhost", "interno.test")
+    monkeypatch.setattr(extraer, "es_publico", publico)
+
+
 def _cliente(tmp_path, proveedor):
     paginas = {"compusalta.com.ar": FICHA, "tecnopais.com.ar": NACIONAL, "caro.com.ar": CARA}
 
@@ -129,3 +136,32 @@ def test_sin_proveedor_usa_catalogo(tmp_path):
         assert [x["nombre"] for x in r["resultados"]] == ["Termo acero 1 litro"] and r["resultados"][0]["ubicacion"]["tipo"] == "local"
         assert [x["nombre"] for x in r["alternativas"]] == ["Tapa para termo"]
         assert any("no está configurada" in x for x in r["avisos"])
+
+
+def test_no_descarga_destinos_internos():
+    import asyncio
+    pedidos = []
+
+    def handler(req: httpx.Request):
+        pedidos.append(req.url.host)
+        if req.url.path == "/robots.txt":
+            return httpx.Response(404)
+        if req.url.host == "redirige.com.ar":
+            return httpx.Response(302, headers={"location": "http://interno.test/admin"})
+        return httpx.Response(200, text="secreto", headers={"content-type": "text/html"})
+
+    async def correr():
+        async with httpx.AsyncClient(transport=httpx.MockTransport(handler)) as cl:
+            d = extraer.Descargador(cl, "prueba", pausa=0)
+            return await d.get("http://localhost/x"), await d.get("https://redirige.com.ar/p"), await d.get("file:///etc/passwd")
+
+    assert asyncio.run(correr()) == (None, None, None)
+    assert set(pedidos) == {"redirige.com.ar"}
+
+
+def test_direcciones_privadas_no_son_publicas(monkeypatch):
+    import asyncio
+    monkeypatch.undo()
+    assert asyncio.run(extraer.es_publico("127.0.0.1")) is False
+    assert asyncio.run(extraer.es_publico("192.168.1.10")) is False
+    assert asyncio.run(extraer.es_publico("169.254.169.254")) is False
