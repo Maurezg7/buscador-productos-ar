@@ -192,3 +192,11 @@ def test_mismo_sku_no_agrupa_variantes_distintas():
     assert not comparar.equivalentes(a, {"nombre": "Notebook Acme RTX 4060", "marca": "Acme", "sku": "ACME-000123"})
     assert comparar.equivalentes(a, {"nombre": "Acme portátil gamer RTX 4050 16GB", "marca": "Acme", "sku": "ACME-000123"})
     assert not comparar.equivalentes({"nombre": "Mate", "sku": "000123"}, {"nombre": "Termo", "sku": "000123"})
+
+
+def test_sin_precio_no_cumple_presupuesto(tmp_path):
+    with _cliente(tmp_path, Proveedor()) as api:
+        a = api.app.state.buscador.almacen
+        a.guardar_producto(dict(url="https://m.com.ar/p/1", nombre="Termo acero 1 litro", moneda="ARS", dominio="m.com.ar", fuente="catálogo CSV", calidad=CAL_CATALOGO))
+        r = api.get("/buscar", params={"q": "termo acero 1 litro hasta 50000"}).json()
+        assert r["resultados"] == [] and [x["nombre"] for x in r["alternativas"]] == ["Termo acero 1 litro"]

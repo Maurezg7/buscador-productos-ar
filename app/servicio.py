@@ -182,7 +182,8 @@ class Buscador:
             ok, total = comparar.cumple(c, comparar.texto_producto(i))
             # El primer término nombra el producto: si solo aparece en la descripción suele ser un accesorio o repuesto
             es_el_producto = comparar.relevancia(Consulta(c.original, terminos=c.terminos[:1]), {"nombre": i["nombre"], "categoria": i["categoria"]}) > 0
-            (principales if ok == total and i["relevancia"] >= 0.8 and es_el_producto and i["moneda"] == "ARS" else parciales).append(i)
+            sin_precio = p is None and (c.precio_max or c.precio_min)  # no se sabe si entra en el presupuesto
+            (principales if ok == total and i["relevancia"] >= 0.8 and es_el_producto and i["moneda"] == "ARS" and not sin_precio else parciales).append(i)
         return principales, parciales
 
     @staticmethod
