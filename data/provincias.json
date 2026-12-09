@@ -1,0 +1,236 @@
+{
+ "Buenos Aires": {
+  "capital": "La Plata",
+  "prefijo": "221",
+  "localidades": []
+ },
+ "Ciudad Autónoma de Buenos Aires": {
+  "capital": "Buenos Aires",
+  "prefijo": "11",
+  "localidades": []
+ },
+ "Catamarca": {
+  "capital": "San Fernando del Valle de Catamarca",
+  "prefijo": "383",
+  "localidades": []
+ },
+ "Chaco": {
+  "capital": "Resistencia",
+  "prefijo": "362",
+  "localidades": []
+ },
+ "Chubut": {
+  "capital": "Rawson",
+  "prefijo": "280",
+  "localidades": []
+ },
+ "Córdoba": {
+  "capital": "Córdoba",
+  "prefijo": "351",
+  "localidades": []
+ },
+ "Corrientes": {
+  "capital": "Corrientes",
+  "prefijo": "379",
+  "localidades": []
+ },
+ "Entre Ríos": {
+  "capital": "Paraná",
+  "prefijo": "343",
+  "localidades": []
+ },
+ "Formosa": {
+  "capital": "Formosa",
+  "prefijo": "370",
+  "localidades": []
+ },
+ "Jujuy": {
+  "capital": "San Salvador de Jujuy",
+  "prefijo": "388",
+  "localidades": []
+ },
+ "La Pampa": {
+  "capital": "Santa Rosa",
+  "prefijo": "2954",
+  "localidades": []
+ },
+ "La Rioja": {
+  "capital": "La Rioja",
+  "prefijo": "380",
+  "localidades": []
+ },
+ "Mendoza": {
+  "capital": "Mendoza",
+  "prefijo": "261",
+  "localidades": []
+ },
+ "Misiones": {
+  "capital": "Posadas",
+  "prefijo": "376",
+  "localidades": []
+ },
+ "Neuquén": {
+  "capital": "Neuquén",
+  "prefijo": "299",
+  "localidades": []
+ },
+ "Río Negro": {
+  "capital": "Viedma",
+  "prefijo": "2920",
+  "localidades": []
+ },
+ "Salta": {
+  "capital": "Salta",
+  "prefijo": "387",
+  "localidades": [
+   "Aguaray",
+   "Aguas Blancas",
+   "Alemania",
+   "Alto De La Sierra",
+   "Angastaco",
+   "Animana",
+   "Antilla",
+   "Apolinario Saravia",
+   "Barrio Santa Teresita",
+   "Cabra Corral",
+   "Cachi",
+   "Cafayate",
+   "Campo Duran",
+   "Campo Quijano",
+   "Campo Santo",
+   "Cerrillos",
+   "Chicoana",
+   "Cobos",
+   "Cobres",
+   "Colome",
+   "Colonia Santa Rosa",
+   "Copo Quile",
+   "Coronel Cornejo",
+   "Coronel Juan Sola",
+   "Coronel Moldes",
+   "Coronel Mollinedo",
+   "Corralito",
+   "Dragones",
+   "El Alisal",
+   "El Bordo",
+   "El Carmen",
+   "El Carril",
+   "El Galpon",
+   "El Jardin",
+   "El Potrero",
+   "El Pucara",
+   "El Quebrachal",
+   "El Sauce",
+   "El Tala",
+   "El Tunal",
+   "Embarcacion",
+   "Gaona",
+   "General Ballivian",
+   "General Guemes",
+   "General Mosconi",
+   "General Pizarro",
+   "Gobernador Manuel Sola",
+   "Guachipas",
+   "Hickman",
+   "Hipolito Yrigoyen",
+   "Iruya",
+   "Isla De Canas",
+   "Joaquin V Gonzalez",
+   "La Caldera",
+   "La Calderilla",
+   "La Candelaria",
+   "La Estrella",
+   "La Isla",
+   "La Merced",
+   "La Poma",
+   "La Silleta",
+   "La Union",
+   "La Vina",
+   "Las Curtiembres",
+   "Las Lajitas",
+   "Los Banos",
+   "Los Blancos",
+   "Los Toldos",
+   "Luis Burela",
+   "Lumbreras",
+   "Luracatao",
+   "Molinos",
+   "Morales",
+   "Nazareno",
+   "Nuestra Senora De Talavera",
+   "Osma",
+   "Payogasta",
+   "Pichanal",
+   "Piquete Cabado",
+   "Pozo Las Moras",
+   "Profesor Salvador Mazza",
+   "Rio Del Valle",
+   "Rio Piedras",
+   "Rivadavia",
+   "Rosario De La Frontera",
+   "Rosario De Lerma",
+   "Salar De Pocitos",
+   "San Agustin",
+   "San Antonio De Los Cobres",
+   "San Carlos",
+   "San Isidro",
+   "San Jose De Metan",
+   "San Martin",
+   "San Ramon De La Nueva Oran",
+   "Santa Ana",
+   "Santa Maria",
+   "Santa Rosa De Los Pastos Grandes",
+   "Santa Rosa De Tastil",
+   "Santa Victoria",
+   "Santa Victoria Este",
+   "Seclantas",
+   "Talapampa",
+   "Tartagal",
+   "Tobantirenda",
+   "Tolar Grande",
+   "Tolloche",
+   "Tolombon",
+   "Urundel",
+   "Vaqueros",
+   "Villa San Lorenzo",
+   "Virgilio Tedin",
+   "Yacuy",
+   "Yatasto"
+  ]
+ },
+ "San Juan": {
+  "capital": "San Juan",
+  "prefijo": "264",
+  "localidades": []
+ },
+ "San Luis": {
+  "capital": "San Luis",
+  "prefijo": "266",
+  "localidades": []
+ },
+ "Santa Cruz": {
+  "capital": "Río Gallegos",
+  "prefijo": "2966",
+  "localidades": []
+ },
+ "Santa Fe": {
+  "capital": "Santa Fe",
+  "prefijo": "342",
+  "localidades": []
+ },
+ "Santiago del Estero": {
+  "capital": "Santiago del Estero",
+  "prefijo": "385",
+  "localidades": []
+ },
+ "Tierra del Fuego": {
+  "capital": "Ushuaia",
+  "prefijo": "2901",
+  "localidades": []
+ },
+ "Tucumán": {
+  "capital": "San Miguel de Tucumán",
+  "prefijo": "381",
+  "localidades": []
+ }
+}

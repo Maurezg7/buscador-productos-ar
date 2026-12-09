@@ -1,0 +1,7 @@
+# Configuración mínima: habilita la salida JSON que consume la API. Solo se accede desde la red interna de Docker.
+use_default_settings: true
+server:
+  limiter: false
+search:
+  formats: [html, json]
+  default_lang: "es-AR"

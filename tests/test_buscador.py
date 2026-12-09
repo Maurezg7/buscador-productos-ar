@@ -1,0 +1,131 @@
+
+import httpx
+import pytest
+from fastapi.testclient import TestClient
+
+from app import comparar, extraer, geo
+from app.almacen import CAL_CATALOGO, CAL_WEB, CAL_WEB_NO_VERIFICADO, Almacen
+from app.config import Settings
+from app.consulta import cumple, interpretar
+from app.main import crear_app
+from app.proveedores import Proveedor, Resultado
+from app.text import norm, parse_number
+
+FICHA = """<html><head><title>Notebook Gamer Acme | CompuSalta</title>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"Product","name":"Notebook Gamer Acme Nitro RTX 4050 16GB",
+"brand":{"@type":"Brand","name":"Acme"},"sku":"NITRO-4050","image":"/img/nitro.jpg","description":"Pantalla 15.6, RTX 4050 6GB, 16 GB RAM",
+"offers":{"@type":"Offer","price":"1450000.00","priceCurrency":"ARS","availability":"https://schema.org/InStock"}}</script></head>
+<body>Sucursal: Caseros 650, Salta. Tel 0387 4221100</body></html>"""
+NACIONAL = FICHA.replace("CompuSalta", "TecnoPais").replace("1450000.00", "1390000.00").replace("Sucursal: Caseros 650, Salta. Tel 0387 4221100", "Envíos a todo el país. Envíos a Salta en 5 días.")
+CARA = FICHA.replace("1450000.00", "1900000.00")
+
+
+@pytest.mark.parametrize("txt,esperado", [("$ 1.499.999,50", 1499999.5), ("1499999.00", 1499999.0), ("1.500.000", 1500000.0), ("12,5", 12.5), ("1,499,999", 1499999.0), ("abc", None)])
+def test_precios_argentinos(txt, esperado):
+    assert parse_number(txt) == esperado
+
+
+def test_interpreta_cualquier_rubro():
+    c = interpretar("Buscame una notebook gamer en Salta, con RTX 4050, hasta $1.500.000")
+    assert c.terminos == ["notebook", "gamer", "rtx", "4050"] and c.precio_max == 1500000 and c.lugar.provincia == "Salta"
+    c = interpretar("zapatillas running talle 42 entre 80 mil y 150 mil en Tartagal")
+    assert (c.precio_min, c.precio_max, c.lugar.localidad) == (80000, 150000, "Tartagal") and c.requisitos_texto == ["talle 42"]
+    c = interpretar("alimento para perro 15 kg en córdoba")
+    assert c.requisitos_texto == ["15 kg"] and c.lugar.provincia == "Córdoba"
+    assert cumple(c, norm("Alimento perro adulto 15kg")) == (1, 1) and cumple(c, norm("Alimento perro 3 kg")) == (0, 1)
+
+
+def test_extrae_producto_y_no_inventa():
+    p = extraer.productos(FICHA, "https://compusalta.com.ar/p/nitro")[0]
+    assert (p["precio"], p["marca"], p["disponibilidad"], p["foto"]) == (1450000.0, "Acme", "En stock", "https://compusalta.com.ar/img/nitro.jpg")
+    assert extraer.productos("<html><body>Notebook $ 100.000</body></html>", "https://x.com/") == []
+
+
+def test_no_confunde_envio_con_comercio_local():
+    lugar = geo.Lugar("Salta")
+    assert geo.clasificar(extraer.texto_visible(FICHA), [], lugar)[0] == geo.LOCAL
+    assert geo.clasificar(extraer.texto_visible(NACIONAL), [], lugar)[0] == geo.NACIONAL
+    assert geo.clasificar("Tienda de ropa", [], lugar)[0] == geo.DESCONOCIDA
+    assert geo.clasificar("", [{"addressRegion": "Salta", "addressLocality": "Cafayate"}], lugar)[:2] == (geo.LOCAL, "Cafayate")
+
+
+def test_no_agrupa_variantes_distintas():
+    a = {"nombre": "Notebook Acme Nitro RTX 4050 16GB", "marca": "Acme"}
+    assert comparar.equivalentes(a, {"nombre": "Acme Nitro Notebook 16GB RTX 4050", "marca": "Acme"})
+    assert not comparar.equivalentes(a, {"nombre": "Notebook Acme Nitro RTX 4060 16GB", "marca": "Acme"})
+    assert not comparar.equivalentes(a, {"nombre": "Notebook Acme Nitro RTX 4050 32GB", "marca": "Acme"})
+
+
+def test_no_pisa_datos_mejores(tmp_path):
+    a = Almacen(str(tmp_path / "t.db"))
+    base = dict(url="https://t.com/p/1", nombre="Mate Imperial", dominio="t.com", fuente="web")
+    assert a.guardar_producto({**base, "precio": 30000, "calidad": CAL_WEB, "verificado": 1}) == "nuevo"
+    assert a.guardar_producto({**base, "precio": 10, "calidad": CAL_WEB_NO_VERIFICADO, "verificado": 0}) == "conservado"
+    assert a.guardar_producto({**base, "precio": 32000, "calidad": CAL_WEB, "verificado": 1}) == "actualizado"
+    fila = a.buscar(["mate"])[0]
+    assert fila["precio"] == 32000 and [h["precio"] for h in a.historial(fila["id"])] == [30000, 32000]
+    assert a.estado()["productos"] == 1
+
+
+class Falso(Proveedor):
+    nombre = "falso"
+
+    def __init__(self, falla=False):
+        self.falla, self.llamadas = falla, 0
+
+    async def buscar(self, client, consulta, n=10):
+        self.llamadas += 1
+        if self.falla:
+            raise httpx.ConnectError("sin red")
+        return [Resultado("Notebook Nitro", "https://compusalta.com.ar/p/nitro"), Resultado("Notebook Nitro", "https://tecnopais.com.ar/p/nitro"),
+                Resultado("Notebook Nitro cara", "https://caro.com.ar/p/nitro"), Resultado("Vendo notebook", "https://www.facebook.com/marketplace/item/1")]
+
+
+def _cliente(tmp_path, proveedor):
+    paginas = {"compusalta.com.ar": FICHA, "tecnopais.com.ar": NACIONAL, "caro.com.ar": CARA}
+
+    def handler(req: httpx.Request):
+        if req.url.path == "/robots.txt":
+            return httpx.Response(404)
+        assert "facebook" not in req.url.host
+        return httpx.Response(200, text=paginas[req.url.host], headers={"content-type": "text/html"})
+
+    cfg = Settings()
+    cfg.db_path, cfg.api_key, cfg.rate_limit_per_min = str(tmp_path / "api.db"), "", 1000
+    return TestClient(crear_app(cfg, proveedor, httpx.MockTransport(handler)))
+
+
+def test_busqueda_completa(tmp_path):
+    prov = Falso()
+    with _cliente(tmp_path, prov) as api:
+        r = api.get("/buscar", params={"q": "notebook gamer rtx 4050 hasta $1.500.000 en Salta"}).json()
+        assert r["busqueda_web"]["usada"] and r["busqueda_web"]["comercios_nuevos"] == 3
+        res = r["resultados"]
+        assert len(res) == 1 and res[0]["ofertas_equivalentes"] == 2  # la de $1.900.000 queda fuera de precio
+        assert res[0]["ubicacion"]["tipo"] == "local" and res[0]["precio"] == 1450000 and res[0]["precio_desde"] == 1390000
+        assert res[0]["otras_ofertas"][0]["ubicacion"]["tipo"] == "nacional_con_envio"
+        assert res[0]["verificado"] and res[0]["url"] == "https://compusalta.com.ar/p/nitro"
+        # segunda vez: sale del caché y no vuelve a buscar
+        antes = prov.llamadas
+        assert api.get("/buscar", params={"q": "notebook gamer rtx 4050 hasta $1.500.000 en Salta"}).json()["desde_cache"] and prov.llamadas == antes
+        tipos = {c["dominio"]: c["tipo_ubicacion"] for c in api.get("/comercios").json()}
+        assert tipos == {"compusalta.com.ar": "local", "tecnopais.com.ar": "nacional_con_envio", "caro.com.ar": "local"}
+        assert api.get("/salud").json()["productos"] == 3
+
+
+def test_falla_externa_no_rompe(tmp_path):
+    with _cliente(tmp_path, Falso(falla=True)) as api:
+        r = api.get("/buscar", params={"q": "termo acero 1 litro"})
+        assert r.status_code == 200 and r.json()["resultados"] == [] and any("falló" in a for a in r.json()["avisos"])
+
+
+def test_sin_proveedor_usa_catalogo(tmp_path):
+    with _cliente(tmp_path, Proveedor()) as api:
+        a = api.app.state.buscador.almacen
+        a.guardar_comercio(dict(dominio="mates.com.ar", nombre="Mates Salta", tipo_ubicacion="local", provincia="Salta", localidad="Salta Capital"))
+        a.guardar_producto(dict(url="https://mates.com.ar/p/1", nombre="Termo acero 1 litro", precio=45000, dominio="mates.com.ar", comercio="Mates Salta", fuente="catálogo CSV", calidad=CAL_CATALOGO, verificado=1))
+        a.guardar_producto(dict(url="https://mates.com.ar/p/2", nombre="Tapa para termo", descripcion="repuesto termo acero 1 litro", precio=5000, dominio="mates.com.ar", comercio="Mates Salta", fuente="catálogo CSV", calidad=CAL_CATALOGO, verificado=1))
+        r = api.get("/buscar", params={"q": "termo acero 1 litro"}).json()
+        assert [x["nombre"] for x in r["resultados"]] == ["Termo acero 1 litro"] and r["resultados"][0]["ubicacion"]["tipo"] == "local"
+        assert [x["nombre"] for x in r["alternativas"]] == ["Tapa para termo"]
+        assert any("no está configurada" in x for x in r["avisos"])
