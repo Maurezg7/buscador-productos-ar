@@ -1,0 +1,21 @@
+# Todo el sistema, sin servicios pagos: API + metabuscador SearXNG + base SQLite en ./data
+services:
+  api:
+    build: .
+    restart: unless-stopped
+    ports: ["8000:8000"]
+    env_file: .env
+    environment:
+      SEARCH_PROVIDER: searxng
+      SEARXNG_URL: http://searxng:8080
+      DB_PATH: /srv/data/buscador.db
+      # El puerto queda abierto a la red: sin clave cualquiera podría modificar el catálogo
+      API_KEY: ${API_KEY:?definir API_KEY en .env}
+    volumes: ["./data:/srv/data"]
+    depends_on: [searxng]
+  searxng:
+    image: searxng/searxng:latest
+    restart: unless-stopped
+    environment:
+      SEARXNG_SECRET: ${SEARXNG_SECRET:?definir SEARXNG_SECRET en .env}
+    volumes: ["./searxng/settings.yml:/etc/searxng/settings.yml:ro"]
