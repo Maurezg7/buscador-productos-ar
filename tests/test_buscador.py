@@ -236,6 +236,7 @@ def test_decimales_no_se_confunden_con_enteros():
     assert cumple(c, comparar.texto_producto({"nombre": "Bidón 2.5litros"})) == (0, 1)
     c = interpretar("bidon 2,5 litros")
     assert comparar.relevancia(c, {"nombre": "Bidón 2,5 litros"}) == 1 and comparar.relevancia(c, {"nombre": "Bidón 5 litros"}) < 1
+    assert c.nucleo() == "bidon 2,5 litros"
 
 
 def test_fuente_menor_completa_precio_faltante(tmp_path):

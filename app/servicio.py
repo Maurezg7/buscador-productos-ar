@@ -8,7 +8,7 @@ import httpx
 from . import comparar, extraer, geo
 from .almacen import CAL_WEB, CAL_WEB_NO_VERIFICADO, Almacen, ahora
 from .config import Settings
-from .consulta import Consulta, interpretar
+from .consulta import Consulta, interpretar, legible
 from .proveedores import Proveedor, Resultado
 from .text import norm, price_in_text
 
@@ -49,7 +49,7 @@ class Buscador:
         nucleo, lugar = c.nucleo(), c.lugar
         if ronda == 0:
             return [f"{nucleo} precio {lugar.texto()}", f"{nucleo} comprar tienda online {lugar.provincia}"]
-        corto = " ".join(dict.fromkeys(([c.marca] if c.marca else []) + c.terminos[:2] + c.requisitos_texto))
+        corto = legible(" ".join(dict.fromkeys(([c.marca] if c.marca else []) + c.terminos[:2] + c.requisitos_texto)))
         return [f"{nucleo} precio Argentina envío", f"{corto} comprar {lugar.capital}"]
 
     async def _clasificar(self, dom: str, h: str, url: str, c: Consulta) -> dict:
@@ -160,7 +160,7 @@ class Buscador:
             avisos.append("Hay resultados con precio no verificado: confirmarlo en el enlace antes de informarlo.")
         out = {
             "consulta": texto,
-            "interpretacion": {"terminos": c.terminos, "marca": c.marca, "categoria_detectada": c.categoria, "requisitos": c.requisitos_texto,
+            "interpretacion": {"terminos": [legible(t) for t in c.terminos], "marca": c.marca, "categoria_detectada": c.categoria, "requisitos": [legible(t) for t in c.requisitos_texto],
                                "precio_min": c.precio_min, "precio_max": c.precio_max, "ubicacion": c.lugar.texto()},
             "resultados": self._grupos(principales)[:limite],
             "alternativas": self._grupos(parciales)[: max(0, limite - len(principales))],

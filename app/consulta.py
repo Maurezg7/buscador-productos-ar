@@ -38,10 +38,15 @@ class Consulta:
     categoria: str = ""
 
     def nucleo(self) -> str:
-        return " ".join(self.terminos)
+        return legible(" ".join(self.terminos))
 
     def clave(self) -> str:
         return f"{self.nucleo()}|{self.precio_min}|{self.precio_max}|{self.lugar.texto() if self.lugar else ''}"
+
+
+def legible(s: str) -> str:
+    """Deshace la marca interna de decimales: "2d5" vuelve a ser "2,5"."""
+    return re.sub(r"(?<![a-z0-9])(\d+)d(\d{1,2})(?![a-z0-9])", r"\1,\2", s)
 
 
 def _requisitos(toks: list[str]) -> tuple[list[str], list[str]]:
