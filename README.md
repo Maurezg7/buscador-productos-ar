@@ -76,6 +76,14 @@ Copiar `YoBot-productos-Salta.csv` a la carpeta `data/` y ejecutar:
 docker compose exec api python -m scripts.importar_csv data/YoBot-productos-Salta.csv
 ```
 
+Las listas de precios de comercios sin tienda online se guardan en `data/fuentes/` con el mismo formato y se cargan igual. Por ejemplo, las publicaciones del [canal de WhatsApp de Black Salta](https://whatsapp.com/channel/0029VapUQbr2ER6i7Nwxfp1D):
+
+```bash
+docker compose exec api python -m scripts.importar_csv data/fuentes/black-salta-2026-12.csv
+```
+
+En estos archivos la columna opcional `tipo_ubicacion` con valor `local` marca al comercio como local. Volver a importar un archivo actualiza los precios sin duplicar productos.
+
 ### 5. Comprobar
 
 ```bash
