@@ -117,6 +117,11 @@ class Almacen:
             return [dict(r) for r in self.db.execute("SELECT precio, fecha, fuente FROM precios WHERE producto_id=? ORDER BY fecha", (producto_id,))]
 
     # --- comercios ---
+    def producto(self, url: str, nombre: str) -> dict | None:
+        with self.lock:
+            r = self.db.execute("SELECT * FROM productos WHERE url=? AND nombre_norm=?", (url, norm(nombre))).fetchone()
+        return dict(r) if r else None
+
     def comercio(self, dominio: str) -> dict | None:
         with self.lock:
             r = self.db.execute("SELECT * FROM comercios WHERE dominio=?", (dominio,)).fetchone()

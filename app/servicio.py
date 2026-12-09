@@ -89,11 +89,12 @@ class Buscador:
                 items.append(self._item(p, com, c))
         if not ps:
             # Sin ficha legible: el precio del resumen del buscador queda como dato no verificado
-            p = dict(nombre=r.titulo, descripcion=r.resumen, precio=price_in_text(r.resumen) or price_in_text(r.titulo), url=r.url, dominio=dom,
+            p = dict(nombre=r.titulo, descripcion=r.resumen, precio=price_in_text(r.resumen) or price_in_text(r.titulo), moneda="ARS", url=r.url, dominio=dom,
                      comercio=com.get("nombre") or dom, fuente="web (resumen del buscador)", calidad=CAL_WEB_NO_VERIFICADO, verificado=0)
             # Si ya hay un dato mejor y vigente de esa publicación, el resumen no lo reemplaza
             if p["precio"] and comparar.relevancia(c, p) >= REL_MIN and self.almacen.guardar_producto(p, commit=False) != "conservado":
-                items.append(self._item(p, com, c))
+                # Si completó una ficha existente, se devuelve esa ficha con su foto y sus atributos
+                items.append(self._item(self.almacen.producto(p["url"], p["nombre"]) or p, com, c))
         return items
 
     async def _web(self, c: Consulta, ronda: int, vistos: set[str], avisos: list[str], stats: Counter) -> list[dict]:

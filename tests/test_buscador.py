@@ -258,6 +258,7 @@ def test_fuente_menor_completa_precio_faltante(tmp_path):
     assert a.guardar_producto({**base, "descripcion": "resumen", "precio": 30000, "moneda": "ARS", "fuente": "web (resumen del buscador)", "calidad": CAL_WEB_NO_VERIFICADO, "verificado": 0}) == "actualizado"
     f = a.buscar(["mate"])[0]
     assert (f["precio"], f["verificado"], f["descripcion"], f["calidad"]) == (30000, 0, "Calabaza forrada en cuero", CAL_CATALOGO)
+    assert a.producto(base["url"], "MATE imperial")["precio"] == 30000
     assert a.guardar_producto({**base, "precio": 10, "fuente": "web (resumen del buscador)", "calidad": CAL_WEB_NO_VERIFICADO, "verificado": 0}) == "conservado"
 
 
@@ -266,3 +267,20 @@ def test_agrupa_misma_medida_con_o_sin_espacio():
     assert comparar.equivalentes(a, {"nombre": "Notebook Acme Nitro 16 GB", "marca": "Acme", "sku": "ACME-000123"})
     assert comparar.equivalentes({"nombre": "Yerba Suave 500 g"}, {"nombre": "Yerba suave 500g"})
     assert not comparar.equivalentes({"nombre": "Yerba Suave 500 g"}, {"nombre": "Yerba suave 1 kg"})
+
+
+def test_resumen_completa_ficha_sin_perder_datos(tmp_path):
+    class Resumen(Proveedor):
+        nombre = "falso"
+
+        async def buscar(self, client, consulta, n=10):
+            return [Resultado("Termo acero 1 litro", "https://vacio.com.ar/p/1", "Termo acero 1 litro a $ 9.000")]
+
+    cfg = Settings()
+    cfg.db_path, cfg.api_key, cfg.rate_limit_per_min = str(tmp_path / "api.db"), "", 1000
+    handler = lambda req: httpx.Response(404) if req.url.path == "/robots.txt" else httpx.Response(200, text="<html><body>Tienda</body></html>", headers={"content-type": "text/html"})
+    with TestClient(crear_app(cfg, Resumen(), httpx.MockTransport(handler))) as api:
+        api.app.state.buscador.almacen.guardar_producto(dict(url="https://vacio.com.ar/p/1", nombre="Termo acero 1 litro", moneda="USD", foto="https://vacio.com.ar/t.jpg", dominio="vacio.com.ar", fuente="catálogo CSV", calidad=CAL_CATALOGO))
+        r = api.get("/buscar", params={"q": "termo acero 1 litro", "web": "si"}).json()
+        x = (r["resultados"] + r["alternativas"])[0]
+        assert (x["precio"], x["moneda"], x["verificado"], x["foto"]) == (9000, "ARS", False, "https://vacio.com.ar/t.jpg")
