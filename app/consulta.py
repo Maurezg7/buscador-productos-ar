@@ -69,6 +69,9 @@ def _requisitos(toks: list[str]) -> tuple[list[str], list[str]]:
     return regs, txt
 
 
+STOP.update("hoy ahora actual actuales actualizado momento".split())  # piden actualidad, no describen el producto
+
+
 def interpretar(texto: str, provincia_defecto: str = "Salta", ubicacion: str = "") -> Consulta:
     c = Consulta(original=texto)
     crudo_n = _sin_acentos(re.sub(r"\s+", " ", texto.lower()))

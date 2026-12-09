@@ -176,3 +176,8 @@ def test_ficha_sin_precio_no_altera_el_precio_anterior(tmp_path):
     f = a.buscar(["mate"])[0]
     assert (f["precio"], f["moneda"], f["verificado"], f["fuente"], f["consultado"]) == (30000, "ARS", 1, "web", antes["consultado"])
     assert f["descripcion"] == "Calabaza forrada"
+
+
+def test_pedir_actualidad_no_es_un_termino():
+    assert interpretar("heladera hoy").terminos == ["heladera"]
+    assert interpretar("precio actual de heladera ahora").terminos == ["heladera"]
