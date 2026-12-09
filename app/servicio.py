@@ -91,8 +91,8 @@ class Buscador:
             # Sin ficha legible: el precio del resumen del buscador queda como dato no verificado
             p = dict(nombre=r.titulo, descripcion=r.resumen, precio=price_in_text(r.resumen) or price_in_text(r.titulo), url=r.url, dominio=dom,
                      comercio=com.get("nombre") or dom, fuente="web (resumen del buscador)", calidad=CAL_WEB_NO_VERIFICADO, verificado=0)
-            if p["precio"] and comparar.relevancia(c, p) >= REL_MIN:
-                self.almacen.guardar_producto(p, commit=False)
+            # Si ya hay un dato mejor y vigente de esa publicación, el resumen no lo reemplaza
+            if p["precio"] and comparar.relevancia(c, p) >= REL_MIN and self.almacen.guardar_producto(p, commit=False) != "conservado":
                 items.append(self._item(p, com, c))
         return items
 

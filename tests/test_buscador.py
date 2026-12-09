@@ -200,3 +200,19 @@ def test_sin_precio_no_cumple_presupuesto(tmp_path):
         a.guardar_producto(dict(url="https://m.com.ar/p/1", nombre="Termo acero 1 litro", moneda="ARS", dominio="m.com.ar", fuente="catálogo CSV", calidad=CAL_CATALOGO))
         r = api.get("/buscar", params={"q": "termo acero 1 litro hasta 50000"}).json()
         assert r["resultados"] == [] and [x["nombre"] for x in r["alternativas"]] == ["Termo acero 1 litro"]
+
+
+def test_resumen_del_buscador_no_reemplaza_precio_verificado(tmp_path):
+    class Resumen(Proveedor):
+        nombre = "falso"
+
+        async def buscar(self, client, consulta, n=10):
+            return [Resultado("Termo acero 1 litro", "https://vacio.com.ar/p/1", "Termo acero 1 litro a $ 9.000")]
+
+    cfg = Settings()
+    cfg.db_path, cfg.api_key, cfg.rate_limit_per_min = str(tmp_path / "api.db"), "", 1000
+    handler = lambda req: httpx.Response(404) if req.url.path == "/robots.txt" else httpx.Response(200, text="<html><body>Tienda</body></html>", headers={"content-type": "text/html"})
+    with TestClient(crear_app(cfg, Resumen(), httpx.MockTransport(handler))) as api:
+        api.app.state.buscador.almacen.guardar_producto(dict(url="https://vacio.com.ar/p/1", nombre="Termo acero 1 litro", precio=45000, moneda="ARS", dominio="vacio.com.ar", fuente="web", calidad=CAL_WEB, verificado=1))
+        r = api.get("/buscar", params={"q": "termo acero 1 litro", "web": "si"}).json()
+        assert [(x["precio"], x["verificado"]) for x in r["resultados"]] == [(45000, True)]
