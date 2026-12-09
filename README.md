@@ -100,7 +100,7 @@ curl -H "X-API-Key: $CLAVE" "http://localhost:8000/buscar?q=heladera%20no%20fros
 
 ### Seguridad del servidor
 
-- Entrar por SSH solo con clave pública: en `/etc/ssh/sshd_config` dejar `PasswordAuthentication no` y `PermitRootLogin no`.
+- Entrar por SSH solo con clave pública: en `/etc/ssh/sshd_config` dejar `PasswordAuthentication no`, `KbdInteractiveAuthentication no` y `PermitRootLogin no`, y reiniciar el servicio SSH. Antes, comprobar que se puede entrar con la clave.
 - No redirigir el puerto 8000 desde el router. Docker publica ese puerto sin pasar por las reglas habituales del firewall del sistema (`ufw`, `iptables`), así que el aislamiento depende de la red.
 - Dentro de la red local la clave `X-API-Key` viaja sin cifrar (HTTP). Para usar la API desde internet, exponerla con un túnel o un proxy con HTTPS.
 - Aplicar las actualizaciones del sistema con regularidad.
